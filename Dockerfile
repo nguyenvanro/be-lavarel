@@ -22,7 +22,7 @@ RUN docker-php-ext-install \
 RUN pecl install mongodb && docker-php-ext-enable mongodb
 
 # Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
@@ -31,7 +31,7 @@ WORKDIR /var/www/html
 # -------------------------------------------
 FROM base AS deps
 
-COPY composer.json composer.lock* ./
+COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 
 # -------------------------------------------
@@ -49,8 +49,9 @@ COPY . .
 COPY --from=deps /var/www/html/vendor ./vendor
 
 # Create required directories & env BEFORE autoload (package:discover needs them)
-RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
-    && cp -n .env.example .env || true
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views \
+    storage/logs bootstrap/cache \
+    && cp -n .env.example .env
 
 # Generate autoloader (triggers package:discover)
 RUN composer dump-autoload --optimize --no-dev
